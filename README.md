@@ -1,15 +1,16 @@
 # iOS Proxy Scripts
 
-iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 与虎扑去广告订阅。
+iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 与虎扑去广告订阅，以及 Loon 原生 Reddit 去广告插件。
 
 ## 订阅
 
 | App | 功能 | 客户端 | 重写订阅 |
 | --- | --- | --- | --- |
 | Reddit | 过滤信息流广告，并拦截独立 Ads 请求；支持 JSON 和 GraphQL multipart 响应 | Quantumult X | [RedditAds.conf](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/RedditAds.conf) |
+| Reddit | 原生 Script V2；过滤 JSON / multipart 广告，不修改 NSFW 或内容偏好 | Loon | [RedditAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/RedditAds.plugin) |
 | 虎扑 | 为 goblin 开屏广告接口返回空广告数据，避免拒绝请求造成等待 | Quantumult X | [HupuSplashAds.conf](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/HupuSplashAds.conf) |
 
-复制上表所需订阅的链接，在 Quantumult X「重写 → 引用」中添加。例如 Reddit：
+Quantumult X 用户复制对应 .conf 订阅链接，在 Quantumult X「重写 → 引用」中添加。例如 Reddit：
 
 ```text
 https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/RedditAds.conf
@@ -22,28 +23,45 @@ https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Quantum
 
 `.conf` 是订阅入口，`.js` 是它调用的处理脚本。不要把 JS 地址作为重写订阅导入。
 
+### Loon 安装
+
+要求 Loon 3.5.1 (983) 或更新版本。将以下远程插件地址添加到 Loon 的插件列表；开启 MitM 并信任证书，停用其他 Reddit 重写或插件。
+
+```ini
+[Plugin]
+https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/RedditAds.plugin, tag=Reddit 自用去广告, enabled=true
+```
+
+插件直接调用 GitHub 上的 Loon JS，无需 Script-Hub 或本地文件。v2.0.0 支持三个 GraphQL 域名、JSON 和 multipart 响应过滤、独立广告查询处理与异常保留原文；不修改 NSFW、账户偏好，也不单独清空 commentsPageAds。此版待 Loon 实机验证。
+
 ## 目录
 
 ```text
 ios-proxy-scripts/
 ├── README.md
 ├── rewrite/
-│   └── QuantumultX/
-│       ├── HupuSplashAds.conf
-│       └── RedditAds.conf
+│   ├── QuantumultX/
+│   │   ├── HupuSplashAds.conf
+│   │   └── RedditAds.conf
+│   └── Loon/
+│       └── RedditAds.plugin
 ├── scripts/
 │   ├── hupu-splash-adblock.js
-│   └── reddit-adblock.js
+│   ├── reddit-adblock.js  # 旧 QX URL 兼容备份
+│   ├── QuantumultX/
+│   │   └── reddit-adblock.js
+│   └── Loon/
+│       └── reddit-adblock-loon.js
 └── tests/
     └── reddit-adblock.test.cjs
 ```
 
 - `rewrite/<客户端>/`：按客户端存放重写配置，声明匹配规则、脚本地址和 MitM 主机名。
-- `scripts/`：存放脚本源码。配置通过 GitHub Raw 地址引用对应文件。
+- `scripts/<客户端>/`：按客户端存放 Reddit 脚本源码；旧 QX 脚本地址继续保留以兼容历史配置。其他旧脚本暂不迁移。配置通过 GitHub Raw 地址引用对应文件。
 - 今后新增 App 时，添加对应配置和脚本，并在上方订阅表登记；新增客户端时，在 `rewrite/` 下建立对应目录。
 - 修改文件路径时，同步修改配置中的脚本 URL 和 README 中的订阅链接。
 
-## Reddit 脚本说明
+## Reddit 脚本说明（Quantumult X）
 
 当前版本：`v1.2.0`（2026-11-08）。过滤广告条目，并按原规则的行为，对请求头 `X-APOLLO-OPERATION-NAME` 中名称包含 `Ads`（不区分大小写）的操作返回空对象。此类独立广告请求可能不含 `edges`，旧版实现遗漏了这项处理。请求头名称同样按大小写不敏感读取。不修改会员状态或 NSFW 偏好。
 

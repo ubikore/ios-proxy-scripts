@@ -1,0 +1,11 @@
+#!name = Reddit 去广告（自用 V2.0）
+#!desc = 过滤 GraphQL JSON 与 multipart/mixed 广告；保留 NSFW、账户偏好和原始评论广告字段；无需 Script-Hub。
+#!author = ubikore
+#!tag = 去广告
+#!loon_version = 3.5.1(983)
+
+[Script]
+response if ${url} ~= /^https?:\/\/(?:gql(?:-fed)?|cf\.gql-fed)\.reddit\.com(?:\/)?(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/scripts/Loon/reddit-adblock-loon.js") with tag="Reddit 去广告 V2.0", requires_body=true, timeout=20
+
+[MITM]
+hostname = gql.reddit.com, gql-fed.reddit.com, cf.gql-fed.reddit.com
