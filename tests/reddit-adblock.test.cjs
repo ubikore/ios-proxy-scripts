@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-const script = fs.readFileSync(path.join(__dirname, '../scripts/reddit-adblock.js'), 'utf8');
+const script = fs.readFileSync(path.join(__dirname, '../scripts/QuantumultX/reddit-adblock.js'), 'utf8');
 
 function run(body, requestHeaders, responseHeaders = {}) {
   let result, calls = 0;

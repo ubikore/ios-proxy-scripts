@@ -47,7 +47,6 @@ ios-proxy-scripts/
 │       └── RedditAds.plugin
 ├── scripts/
 │   ├── hupu-splash-adblock.js
-│   ├── reddit-adblock.js  # 旧 QX URL 兼容备份
 │   ├── QuantumultX/
 │   │   └── reddit-adblock.js
 │   └── Loon/
@@ -57,7 +56,7 @@ ios-proxy-scripts/
 ```
 
 - `rewrite/<客户端>/`：按客户端存放重写配置，声明匹配规则、脚本地址和 MitM 主机名。
-- `scripts/<客户端>/`：按客户端存放 Reddit 脚本源码；旧 QX 脚本地址继续保留以兼容历史配置。其他旧脚本暂不迁移。配置通过 GitHub Raw 地址引用对应文件。
+- `scripts/<客户端>/`：按客户端存放 Reddit 脚本源码；旧 QX 脚本地址已移除，请刷新重写订阅。其他旧脚本暂不迁移。配置通过 GitHub Raw 地址引用对应文件。
 - 今后新增 App 时，添加对应配置和脚本，并在上方订阅表登记；新增客户端时，在 `rewrite/` 下建立对应目录。
 - 修改文件路径时，同步修改配置中的脚本 URL 和 README 中的订阅链接。
 
