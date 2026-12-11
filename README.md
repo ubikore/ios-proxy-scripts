@@ -1,6 +1,6 @@
 # iOS Proxy Scripts
 
-iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 与虎扑去广告订阅，以及 Loon 原生 Reddit 去广告插件。
+iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 与虎扑去广告订阅，以及 Loon 原生 Reddit 和虎扑开屏去广告插件。
 
 ## 订阅
 
@@ -9,6 +9,7 @@ iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 
 | Reddit | 过滤信息流广告，并拦截独立 Ads 请求；支持 JSON 和 GraphQL multipart 响应 | Quantumult X | [RedditAds.conf](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/RedditAds.conf) |
 | Reddit | 原生 Script V2；过滤 JSON / multipart 广告，不修改 NSFW 或内容偏好 | Loon | [RedditAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/RedditAds.plugin) |
 | 虎扑 | 为 goblin 开屏广告接口返回空广告数据，避免拒绝请求造成等待 | Quantumult X | [HupuSplashAds.conf](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/HupuSplashAds.conf) |
+| 虎扑 | 原生 Rewrite V2 Mock 空广告响应，减少开屏白屏等待 | Loon | [HupuSplashAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/HupuSplashAds.plugin) |
 
 Quantumult X 用户复制对应 .conf 订阅链接，在 Quantumult X「重写 → 引用」中添加。例如 Reddit：
 
@@ -44,6 +45,7 @@ ios-proxy-scripts/
 │   │   ├── HupuSplashAds.conf
 │   │   └── RedditAds.conf
 │   └── Loon/
+│       ├── HupuSplashAds.plugin
 │       └── RedditAds.plugin
 ├── scripts/
 │   ├── hupu-splash-adblock.js
@@ -74,7 +76,7 @@ ios-proxy-scripts/
 node --test tests/reddit-adblock.test.cjs
 ```
 
-## 虎扑脚本说明
+## 虎扑脚本说明（Quantumult X）
 
 当前版本：`v1.0.0`（2026-11-09），根据用户提供的「虎扑开屏不白屏」规则转换为 QX 格式，仅处理 `goblin.hupu.com/<数字>/<版本>/interfaceAd/getOther` 开头的开屏广告接口。
 
@@ -87,6 +89,17 @@ node --test tests/reddit-adblock.test.cjs
 此方式无需等待上游广告响应，因此没有移植原规则中的 `DIRECT` 分流项。MitM 主机名已包含在订阅中。请停用针对该接口的旧拒绝规则；如果域名已在 DNS 或分流层被拦截，也需解除对应拦截。
 
 已验证 URL 匹配范围、HTTP 状态及 JSON 输出。尚未通过真实虎扑抓包或手机端测试验证“不白屏”效果；不包含帖子、信息流等其他广告的处理。
+
+## 虎扑插件说明（Loon）
+
+当前版本：`v1.0.0`（2026-12-11）。封装用户提供的社区规则（原作者未确认），通过原生 Rewrite V2 `response.body.mock()` 为开屏广告接口构造 HTTP 200 空广告响应，无需 JavaScript 或 Script-Hub。用户已确认同一规则直接写入主配置时白屏时间很短；独立插件封装后仍需实机验证。
+
+```ini
+[Plugin]
+https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/HupuSplashAds.plugin, enabled=true
+```
+
+开启 MitM 并信任证书，停用其他虎扑去广告插件以及包含相同接口规则的综合/开屏广告合集。若通用广告域名规则抢先拒绝 `goblin.hupu.com`，可在主配置 `[Rule]` 中保留 `DOMAIN-SUFFIX,goblin.hupu.com,DIRECT` 作为优先级保护。删除原本直接写在主配置中的重复 Mock 规则。仅覆盖开屏广告，不处理虎扑信息流广告。
 
 ## 参考
 

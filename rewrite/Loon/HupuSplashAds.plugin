@@ -1,0 +1,15 @@
+#!name = 虎扑开屏不白屏
+#!desc = 使用 Loon 原生 Mock 返回空广告 HTTP 200，减少开屏等待；仅处理 goblin 开屏接口。
+#!tag = 去广告
+# Version: 1.0.0 (2026-12-11)
+# 基于用户提供并实机验证的社区规则，原作者未确认。
+# 请停用其他匹配同一接口的去广告插件及拒绝规则。
+
+[Rule]
+DOMAIN-SUFFIX,goblin.hupu.com,DIRECT
+
+[Rewrite]
+response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/\d+\/[\d.]+\/interfaceAd\/getOther/ then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200)
+
+[MITM]
+hostname = goblin.hupu.com
