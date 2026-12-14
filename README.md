@@ -1,6 +1,6 @@
 # iOS Proxy Scripts
 
-iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 与虎扑去广告订阅，以及 Loon 原生 Reddit 和虎扑开屏去广告插件。
+iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 与虎扑去广告订阅，以及 Loon 原生 Reddit、虎扑开屏及豆瓣去广告插件。
 
 ## 订阅
 
@@ -10,6 +10,7 @@ iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 
 | Reddit | 原生 Script V2；过滤 JSON / multipart 广告，不修改 NSFW 或内容偏好 | Loon | [RedditAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/RedditAds.plugin) |
 | 虎扑 | 为 goblin 开屏广告接口返回空广告数据，避免拒绝请求造成等待 | Quantumult X | [HupuSplashAds.conf](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/HupuSplashAds.conf) |
 | 虎扑 | 原生 Rewrite V2 Mock 空广告响应，减少开屏白屏等待 | Loon | [HupuSplashAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/HupuSplashAds.plugin) |
+| 豆瓣 | 原生 Rewrite V2 / JQ，过滤开屏、信息流、广告 SDK 配置及广告素材 | Loon | [DoubanAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/DoubanAds.plugin) |
 
 Quantumult X 用户复制对应 .conf 订阅链接，在 Quantumult X「重写 → 引用」中添加。例如 Reddit：
 
@@ -45,6 +46,7 @@ ios-proxy-scripts/
 │   │   ├── HupuSplashAds.conf
 │   │   └── RedditAds.conf
 │   └── Loon/
+│       ├── DoubanAds.plugin
 │       ├── HupuSplashAds.plugin
 │       └── RedditAds.plugin
 ├── scripts/
@@ -100,6 +102,17 @@ https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/Hu
 ```
 
 开启 MitM 并信任证书，停用其他虎扑去广告插件以及包含相同接口规则的综合/开屏广告合集。若通用广告域名规则抢先拒绝 `goblin.hupu.com`，可在主配置 `[Rule]` 中保留 `DOMAIN-SUFFIX,goblin.hupu.com,DIRECT` 作为优先级保护。删除原本直接写在主配置中的重复 Mock 规则。仅覆盖开屏广告，不处理虎扑信息流广告。
+
+## 豆瓣去广告（Loon）
+
+当前版本：v1.1.0（2026-12-14）。保留 [墨鱼 @ddgksf2013 原始开屏及通用广告规则](https://ddgksf2013.top/rewrite/StartUpAds.conf)，新增基于实机抓包的原生 Rewrite V2 / JQ 规则。清空信息流的 ad_info 与 sdk_ads，保留 blocked_cids 等其他字段；关闭四项广告 SDK / 竞价 / 预加载开关，清空 splash_sdk_info；拦截首页广告 Banner 与指定广告素材路径。不使用外部 JS、Script-Hub 或 General 参数。
+
+```ini
+[Plugin]
+https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/DoubanAds.plugin, enabled=true
+```
+
+2026-12-14 实机复测（388 条请求）：10/10 信息流广告响应已清空广告字段，功能开关已正确修改，两次开屏相关请求和一次首页 Banner 请求成功拦截。对比此前 535 条请求的抓包，新抓包未见广告竞价或指定广告视频下载请求。用户反馈基本无广告。通用广告接口、图片及视频兜底规则本轮未命中，长期兼容性仍需观察。停用其他豆瓣去广告插件避免重复命中。
 
 ## 参考
 

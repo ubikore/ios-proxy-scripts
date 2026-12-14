@@ -1,0 +1,24 @@
+#!name = 豆瓣去广告 V1.1.0
+#!desc = 基于 2026-12-14 Loon 抓包，保留墨鱼原规则并过滤信息流广告、关闭广告 SDK 竞价与预加载、拦截首页推广及已确认广告素材。已实机验证核心规则。
+#!tag = 去广告
+#!loon_version = 3.5.1(978)
+#!homepage = https://ddgksf2013.top/rewrite/StartUpAds.conf
+# 原开屏及通用广告规则来自 @ddgksf2013（墨鱼）。
+# 新规则基于实机 HAR；仅包含通用 URL 和过滤逻辑，不包含任何账户或设备数据。
+# 请停用 DoubanAds-QX-equivalent.plugin 及其他豆瓣去广告插件，避免重复命中。
+# 信息流使用原生 JQ，保留 blocked_cids 和其余字段。
+# feature_switch 只调整已观察到的广告 SDK / 竞价开关。
+# home_banner 已确认返回空对象；若首页异常可注释该行。
+# 视频与图片仅限已确认的广告素材路径；新版抓包中未出现对应请求。
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/api\.douban\.com\/v2\/app_ads\/splash/ then reject(200)
+request if ${url} ~= /^https?:\/\/api\.douban\.com\/b.*\/common_ads\?.*/ then reject(200)
+response if ${url} ~= /^https?:\/\/frodo\.douban\.com\/api\/v2\/erebor\/feed_ad(?:\?|$)/ && ${response.status} == 200 then response.json.jq(`if type == "object" and has("ad_info") and has("sdk_ads") then .ad_info = null | .sdk_ads = [] else . end`)
+response if ${url} ~= /^https?:\/\/frodo\.douban\.com\/api\/v2\/feature_switch(?:\?|$)/ && ${response.status} == 200 then response.json.jq(`if type == "object" and has("enable_sdk_ad") then .enable_sdk_ad = false | .enable_feed_sdk_bidding = false | .enable_splash_client_bid = false | .splash_client_bid_use_preload = false | .splash_sdk_info = [] else . end`)
+request if ${url} ~= /^https?:\/\/frodo\.douban\.com\/api\/v2\/home_banner(?:\?|$)/ then reject_dict(200)
+request if ${url} ~= /^https?:\/\/v66-ad\.ndcjl\.com\/bs2\/adUnionVideo\// then reject_video(200)
+request if ${url} ~= /^https?:\/\/img\d+\.doubanio\.com\/view\/dale-online\/dale_ad\// then reject_img(200)
+
+[MITM]
+hostname = api.douban.com, frodo.douban.com, v66-ad.ndcjl.com, img*.doubanio.com
