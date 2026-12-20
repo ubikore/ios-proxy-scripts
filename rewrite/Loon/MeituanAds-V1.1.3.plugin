@@ -1,4 +1,4 @@
-#!name = 美团及外卖去广告 by ubik
+#!name = 美团及外卖去广告 by ubikore
 #!desc=覆盖美团及美团外卖开屏，移除搜索热词、发现热词、美团热搜、底部视频、小团AI tab 按钮、移除购物车顶部横幅和底部推流，移除我的页面底部推荐。如遇无网络禁用插件即可。
 #!author=ZenmoFeiShi[https://github.com/ZenmoFeiShi], ubikore（原生重写适配）
 #!tag=去广告

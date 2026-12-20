@@ -1,5 +1,5 @@
-#!name = 豆瓣去广告 by ubik
-#!author = ddgksf2013（原规则）, ubik（维护）
+#!name = 豆瓣去广告 by ubikore
+#!author = ddgksf2013（原规则）, ubikore（维护）
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DouBan.png
 #!desc = 适配豆瓣 7.140.0，保留已验证去广告规则，补充首页及影视广告，并提供可关闭的行为统计过滤。原生重写，无 JavaScript。
 #!tag = 去广告
