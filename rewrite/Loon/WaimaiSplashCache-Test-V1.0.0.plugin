@@ -1,0 +1,17 @@
+#!name=美团外卖开屏广告缓存实验
+#!desc=仅调整 waimai_ad_ios 的开屏广告缓存清理配置，不修改 Shark 或商家接口。需目标 Horn 模块实际返回后生效；不能保证实时广告消失。
+#!author=ubikore
+#!tag=实验
+#!date=2026-12-20
+#!loon_version=3.5.1(983)
+
+[Rewrite]
+# 只请求刷新真实的广告模块，其他 Horn 模块保持不变。
+request if ${url} ~= /^https?:\/\/h\.meituan\.com\/horn_ios\/mergeRequest(?:\?|$)/i then request.json.jq("if type==\"object\" and (.waimai_ad_ios|type)==\"object\" and (.waimai_ad_ios|has(\"etag\")) then .waimai_ad_ios.etag=\"\" else . end")
+# IPA 8.88.0: WMOpenScreenCrashHandler -> removeAdMaterialWithAdId:
+# ad_id "0" 转换为整数 0 后调用 removeAllMaterial:1；source 1 对应 startupInfoArray.ad。
+# 不构造缺失的模块；仅当已存在 customer 字典时修改。
+response if ${url} ~= /^https?:\/\/h\.meituan\.com\/horn_ios\/mergeRequest(?:\?|$)/i && ${response.status} == 200 then response.json.jq(". as $original | try (if type==\"object\" and (.waimai_ad_ios.data.customer|type)==\"object\" then .waimai_ad_ios.data.customer |= (.openscreen_crash_protect_on=true | .openscreen_clear_ad_cache={\"horn_id\":\"loon-splash-cache-test-v1\",\"city_id\":[],\"uuid\":[],\"ad_id\":[\"0\"]}) else . end) catch $original")
+
+[MITM]
+hostname = h.meituan.com
