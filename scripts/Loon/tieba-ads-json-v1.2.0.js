@@ -1,4 +1,5 @@
-// TiebaAds V1.2.0 — ubikore; change tracking avoids redundant serialization.
+// TiebaAds V1.2.1 — ubikore; in-place update of the existing V1.2.0 URL.
+// Native My tab verified on device; preserve the non-commercial third native card.
 // Independent implementation; behavior references: app2smile/rules and Kelee.
 // Target: TBClient 22.15.5/23.0.1; never log response contents.
 (function () {
@@ -36,7 +37,14 @@
     nullify(b,["floating_icon","advertisement_config","home_screen_ad","h5_pop_ups","h5_pop_ups_config","ad_config","ad_adsense","bottom_bubble_config"]);
     zero(b,["ad_stlog_switch","ad_num_competition_frs","ad_num_competition_personalize"]);
     const sw=new Set(["platform_csj_init","platform_ks_init","platform_gdt_init","platform_baidu_bqt_init","platform_jy_init","platform_ubix_init","platform_hw_init","ad_baichuan_open"]);
-    if(obj(b.config)&&Array.isArray(b.config.switch)) for(const item of b.config.switch) if(obj(item)&&sw.has(item.name)&&own(item,"type")) set(item,"type",typeof item.type==="number"?0:"0");
+    if(obj(b.config)&&Array.isArray(b.config.switch)) {
+      for(const item of b.config.switch) if(obj(item)&&sw.has(item.name)&&own(item,"type")) set(item,"type",typeof item.type==="number"?0:"0");
+      // Match the verified V0.6.1 test: explicit native My tab switch, even when absent.
+      const nativeKey="22.6_mytab_to_h5_switch";
+      const entries=b.config.switch.filter(x=>obj(x)&&x.name===nativeKey);
+      if(entries.length) for(const item of entries) set(item,"type","0");
+      else {b.config.switch.push({name:nativeKey,type:"0"});dirty=true;}
+    }
     if(obj(b.cloud_control_data_info)&&obj(b.cloud_control_data_info.common_config)) nullify(b.cloud_control_data_info.common_config,["external_abtest_switch"]);
     zero(b.screen_fill_data_result,["screen_fill_advertisement_bear_switch","screen_fill_advertisement_plj_cpc_switch","screen_fill_advertisement_plj_switch"]);
     zero(b.wl_config,["home_ad_num","frs_ad_num","pb_banner_ad_num","pb_comment_ad_num","floating_ad_by_afd_switch","index_bear_density","frs_bear_density","video_ad_play_flag"]);
@@ -47,7 +55,12 @@
     const promos=new Set(["游戏大厅","预约管理","领话费","短故事"]);
     keep(b,"custom_grid",v=>!obj(v)||!promos.has(v.title));
     keep(b,"zone_info",v=>!obj(v)||!["commerce","banner","game"].includes(v.type)&&!(enabled("hideAux")&&v.type==="auxiliary_func"));
-    if(Array.isArray(b.zone_info)) for(const zone of b.zone_info) if(obj(zone)&&obj(zone.common_func)) for(const k of ["common_func_other","common_func_other_new"]) keep(zone.common_func,k,v=>!obj(v)||!["兑换商城","印记中心"].includes(v.name)&&!(typeof v.name==="string"&&v.name.includes("贴贝")));
+    // Native bottomContainerBindData always allocates slots 0, 1, 2.
+    // Retain the real stamp/achievement card rather than leaving an empty tile.
+    if(Array.isArray(b.zone_info)) for(const zone of b.zone_info) if(obj(zone)&&obj(zone.common_func)) {
+      keep(zone.common_func,"common_func_other",v=>!obj(v)||v.name!=="兑换商城"&&!(typeof v.name==="string"&&v.name.includes("贴贝")));
+      keep(zone.common_func,"common_func_other_new",v=>!obj(v)||!["兑换商城","印记中心"].includes(v.name)&&!(typeof v.name==="string"&&v.name.includes("贴贝")));
+    }
   }
   try {
     if (Number($response.status)!==200 || typeof $response.body!=="string") return $done({});
