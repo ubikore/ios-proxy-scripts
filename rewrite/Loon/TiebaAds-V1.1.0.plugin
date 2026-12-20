@@ -1,0 +1,18 @@
+#!name = 百度贴吧去广告（自用 V1.1.0 性能优化版）
+#!desc = 弱网实验组修复、开屏、悬浮广告、SDK 开关、Protobuf 精准过滤，保留正常帖子及未知字段。JSON 改为变更跟踪；Protobuf 保持 V1.0.0。
+#!author = ubikore
+#!tag = 去广告
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-20
+# 参考 app2smile/rules 与可莉插件的功能，独立实现。禁止记录响应内容。
+
+[Rule]
+DOMAIN,180.76.76.200,REJECT
+IP-CIDR,180.76.76.200/32,REJECT,no-resolve
+
+[Script]
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/(?:c\/(?:s\/sync|f\/(?:ad\/(?:getSplashAd|getFeedAd)|pb\/(?:page|firstPage|picpage)|frs\/(?:page|threadlist|generalTabList|frsBottom)|excellent\/personalized|sidebar\/home|search\/discover|forum\/forumGuide)|u\/user\/profile|b\/ad\/adBid)|tiebaads\/commonbatch|mo\/q\/search\/startPage)(?:\?[^#]*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/scripts/Loon/tieba-ads-json-v1.1.0.js") with tag="贴吧 JSON V1.1.0", requires_body=true, timeout=20
+response if ${url} ~= /^https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/(?:f\/(?:ad\/getFeedAd|pb\/(?:page|firstPage)|frs\/(?:page|threadlist|generalTabList)|excellent\/personalized)|b\/ad\/adBid)\?(?:[^#]*&)?format=protobuf(?:&[^#]*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/scripts/Loon/tieba-ads-proto-v1.0.0.js") with tag="贴吧 Protobuf V1.0.0", requires_body=true, binary_body_mode=true, timeout=20
+
+[MITM]
+hostname = tiebac.baidu.com, tieba.baidu.com, c.tieba.baidu.com
