@@ -1,0 +1,38 @@
+#!name = 百度贴吧去广告（自用 V1.2.0 原生与卡片优化）
+#!desc = 弱网实验组修复、开屏、悬浮广告、SDK 开关、Protobuf 精准过滤，保留正常帖子及未知字段。简单 JSON 原生化，新增吧内推荐卡片和活动入口过滤，非广告内容可选。
+#!author = ubikore
+#!tag = 去广告
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-20
+# 功能参考 app2smile/rules、可莉及 nekosayax Tieba.AdBlock（2026-12-19）；独立实现，推荐卡片路径经 HAR 验证。
+
+[Argument]
+hideRecForum = switch,true,tag=隐藏吧内热门吧推荐
+hideHotTopic = switch,false,tag=隐藏吧内热点（实验）
+hideHotDiscuss = switch,false,tag=隐藏吧友热议（实验）
+hideVideo = switch,false,tag=隐藏推荐页视频帖子
+hideLive = switch,false,tag=额外隐藏直播内容
+hideRank = switch,false,tag=隐藏搜索热榜
+hideAux = switch,false,tag=隐藏我的页辅助功能
+
+[Rule]
+DOMAIN,180.76.76.200,REJECT
+IP-CIDR,180.76.76.200/32,REJECT,no-resolve
+
+[Rewrite]
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/f\/ad\/getSplashAd(?:\?[^#]*)?$/i && ${response.status} == 200 then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then if has(\"error_code\") then .error_code=2230209 | .data=null else . end else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/tiebaads\/commonbatch(?:\?[^#]*)?$/i && ${response.status} == 200 then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then if (.res|type)==\"object\" then .res |= clear(\"ad\") else . end else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/f\/sidebar\/home(?:\?[^#]*)?$/i && ${response.status} == 200 then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then del(.game_center,.vip_banner,.task_list,.tools,.aiapps) else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/f\/search\/discover(?:\?[^#]*)?$/i && ${response.status} == 200 then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then if (.data|type)==\"object\" then .data |= clear(\"discover_list\") else . end else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/f\/forum\/forumGuide(?:\?[^#]*)?$/i && ${response.status} == 200 then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then clear(\"hot_search\") else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/f\/frs\/frsBottom(?:\?[^#]*)?$/i && ${response.status} == 200 then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then del(.card_activity) | if (.activityhead|type)==\"object\" and (.activityhead.is_ad==1 or .activityhead.is_ad==\"1\" or .activityhead.is_ad==true or .activityhead.is_ad_thread_post==1 or .activityhead.is_ad_thread_post==\"1\") then del(.activityhead) else . end | if (.area_data|type)==\"array\" then .area_data |= map(select(type!=\"object\" or .area_type!=\"activity-card\")) else . end else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/mo\/q\/search\/startPage(?:\?[^#]*)?$/i && ${response.status} == 200 && ${hideRank} == false then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then if (.data|type)==\"object\" then .data |= clear(\"discover_list\") else . end else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/mo\/q\/search\/startPage(?:\?[^#]*)?$/i && ${response.status} == 200 && ${hideRank} == true then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then if (.data|type)==\"object\" then .data |= (clear(\"discover_list\") | clear(\"rank_tab_conf\") | clear(\"list\")) else . end else . end) catch $original")
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/mo\/q\/search\/getRankList(?:\?[^#]*)?$/i && ${response.status} == 200 && ${hideRank} == true then response.json.jq("def valid: type==\"object\" and ((has(\"error_code\")|not) or ((try (.error_code|tonumber) catch -1)==0)); def clear($k): if type==\"object\" and (.[$k]|type)==\"array\" then .[$k]=[] else . end;  . as $original | try (if valid then if (.data|type)==\"object\" then .data |= clear(\"list\") else . end else . end) catch $original")
+
+[Script]
+response if ${url} ~= /^(?!.*[?&]format=protobuf(?:&|$))https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/(?:c\/(?:s\/sync|f\/(?:ad\/getFeedAd|pb\/(?:page|firstPage|picpage)|frs\/(?:page|threadlist|generalTabList)|excellent\/personalized)|u\/user\/profile|b\/ad\/adBid))(?:\?[^#]*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/scripts/Loon/tieba-ads-json-v1.2.0.js", {${hideAux}, ${hideVideo}, ${hideLive}}) with tag="贴吧 JSON V1.2.0", requires_body=true, timeout=20
+response if ${url} ~= /^https?:\/\/(?:tiebac|tieba|c\.tieba)\.baidu\.com\/c\/(?:f\/(?:ad\/getFeedAd|pb\/(?:page|firstPage)|frs\/(?:page|threadlist|generalTabList)|excellent\/personalized)|b\/ad\/adBid)\?(?:[^#]*&)?format=protobuf(?:&[^#]*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/scripts/Loon/tieba-ads-proto-v1.2.0.js", {${hideRecForum}, ${hideHotTopic}, ${hideHotDiscuss}, ${hideVideo}, ${hideLive}}) with tag="贴吧 Protobuf V1.2.0", requires_body=true, binary_body_mode=true, timeout=20
+
+[MITM]
+hostname = tiebac.baidu.com, tieba.baidu.com, c.tieba.baidu.com
