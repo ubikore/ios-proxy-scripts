@@ -1,0 +1,62 @@
+#!name=小红书去广告（V1.0.0 原生精简测试）
+#!desc=原生去广告：开屏、推荐、搜索、视频流、详情推广；不解除水印或保存限制，不使用 JavaScript 或持久化存储。
+#App链接=https://apps.apple.com/app/id741292507
+#!author=RuCu6[https://github.com/RuCu6], fmz200[https://github.com/Moli-X/Tool/blob/X/Loon/Readme.md], ubikore（原生重写适配）
+#!tag=去广告
+#!system=
+#!system_version=
+#!loon_version=3.5.1(998)
+#!homepage=https://github.com/ubikore/ios-proxy-scripts/blob/main/rewrite/Loon/RedPaperAds-V1.0.0.plugin
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png
+#!date=2026-12-20
+# 参考 RuCu6/fmz200 原插件；保留其广告字段处理，删除独立水印/保存功能。
+# 原插件镜像：https://github.com/Moli-X/Tool/blob/X/Loon/Plugin/Kelee/RedPaper_remove_ads.plugin
+
+[Rule]
+AND, ((PROTOCOL, QUIC), (DOMAIN-SUFFIX, xiaohongshu.com)), REJECT
+
+[Rewrite]
+
+request if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/surprisebox\/(?:get_style|open|submit_action)/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/marketing\/box\/trigger\?/i then reject_dict(200)
+
+request if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/guide\/user_banner|v3\/note\/guide)/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/sns\/(?:v1\/ads\/resource|v2\/hey\/\w+\/hey_gallery)/i then reject_dict(200)
+
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/banner_list$/i then response.json.replace("data", "{}")
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/hot_list$/i then response.json.replace("data.items", "[]")
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/hint/i then response.json.replace("data.hint_words", "[]")
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/trending\?/i then response.json.replace(["data.queries", "data.hint_word"], ["[]", "{}"])
+
+# 首页/个人页活动侧栏
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i && ${response.status} == 200 then response.json.jq("def truthy: . != null and . != false and . != 0 and . != \"\"; if type==\"object\" and (.data|type)==\"object\" then reduce [\"sideConfigHomepage\",\"sideConfigPersonalPage\"][] as $k (. ; if (.data[$k]|type)==\"object\" and (.data[$k].componentConfig|type)==\"object\" and (.data[$k].componentConfig.sidebar_config_cny_2025|truthy) then .data[$k].componentConfig.sidebar_config_cny_2025={} else . end) else . end")
+
+# 启动配置
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system_service\/config\?/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" then del(.data.app_theme,.data.loading_img,.data.splash,.data.store) else . end")
+
+# 开屏广告时间窗口
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/system_service\/splash_config/i && ${response.status} == 200 then response.json.jq("def dates: .start_time=3818332800 | .end_time=3818419199; if type==\"object\" and (.data|type)==\"object\" and (.data.ads_groups|type)==\"array\" then .data.ads_groups |= map(if type==\"object\" then dates | if (.ads|type)==\"array\" then .ads |= map(if type==\"object\" then dates else . end) else . end else . end) else . end")
+
+# 详情推广小部件
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/note\/widgets/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" then del(.data.cooperate_binds,.data.generic,.data.note_next_step,.data.widget_list,.data.widgets_nbb,.data.widgets_ncb,.data.widgets_ndb) else . end")
+
+# 关注页内容
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/user\/followings\/followfeed/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" and (.data.items|type)==\"array\" then .data.items |= map(select(type==\"object\" and .recommend_reason==\"friend_post\")) else . end")
+
+# 关注页推广
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/followfeed\?/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" and (.data.items|type)==\"array\" then .data.items |= map(select(if type==\"object\" then .recommend_reason!=\"recommend_user\" else true end)) else . end")
+
+# 用户详情推荐
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v5\/recommend\/user\/follow_recommend\?/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" and .data.title==\"你可能感兴趣的人\" and (.data.rec_users|type)==\"array\" and (.data.rec_users|length)>0 then .data={} else . end")
+
+# 首页信息流
+response if ${url} ~= /^https:\/\/(?:edith|rec)\.xiaohongshu\.com\/api\/sns\/v6\/homefeed\?/i && ${response.status} == 200 then response.json.jq("def truthy: . != null and . != false and . != 0 and . != \"\"; if type==\"object\" and (.data|type)==\"array\" then .data |= map(select(if type==\"object\" then .model_type!=\"live_v2\" and (has(\"ads_info\")|not) and (has(\"card_icon\")|not) and (has(\"note_attributes\")|not) and .has_related_goods!=true else true end) | if type==\"object\" and (.related_ques|truthy) then del(.related_ques) else . end) else . end")
+
+# 搜索结果
+response if ${url} ~= /^https:\/\/(?:edith|so)\.xiaohongshu\.com\/api\/sns\/v10\/search\/notes\?/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" and (.data.items|type)==\"array\" then .data.items |= map(select(type==\"object\" and .model_type==\"note\")) else . end")
+
+# 视频流（移除原有广告、非笔记型内容；不修改媒体保存设置）
+response if ${url} ~= /^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com\/api\/sns\/v4\/note\/videofeed/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"array\" then .data |= map(select(if type==\"object\" then .model_type==\"note\" and (has(\"ad\")|not) else true end)) else . end")
+
+[MITM]
+hostname=edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com
