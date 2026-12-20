@@ -1,0 +1,19 @@
+#!name=美团外卖 Shark 通道切换实验
+#!desc=仅修改 waimai Horn 模块中的 shark_switch，使客户端尝试使用普通网络通道。影响外卖 App 整体网络；测试后可通过恢复开关恢复原值。不会拒绝 Shark 网关或 IP。
+#!author=ubikore
+#!tag=实验
+#!date=2026-12-20
+#!loon_version=3.5.1(983)
+
+[Argument]
+restore = switch,false,tag=恢复 Shark,desc=开启后在下次 waimai 配置刷新时设为原实测值 1；关闭时设为 0
+
+[Rewrite]
+# 仅在请求本身包含 waimai 模块时清空其 etag，其他模块不变。
+request if ${url} ~= /^https?:\/\/(?:portal-portm|h)\.meituan\.com\/horn_ios\/mergeRequest(?:\?|$)/i then request.json.jq("if type==\"object\" and (.waimai|type)==\"object\" and (.waimai|has(\"etag\")) then .waimai.etag=\"\" else . end")
+# 只修改真实返回且已经存在的 shark_switch；不合成配置、不修改其他模块。
+response if ${url} ~= /^https?:\/\/(?:portal-portm|h)\.meituan\.com\/horn_ios\/mergeRequest(?:\?|$)/i && ${response.status} == 200 && ${restore} == false then response.json.jq(". as $original | try (if type==\"object\" and (.waimai.data.customer.shark_config|type)==\"object\" and (.waimai.data.customer.shark_config|has(\"shark_switch\")) then .waimai.data.customer.shark_config.shark_switch=0 else . end) catch $original")
+response if ${url} ~= /^https?:\/\/(?:portal-portm|h)\.meituan\.com\/horn_ios\/mergeRequest(?:\?|$)/i && ${response.status} == 200 && ${restore} == true then response.json.jq(". as $original | try (if type==\"object\" and (.waimai.data.customer.shark_config|type)==\"object\" and (.waimai.data.customer.shark_config|has(\"shark_switch\")) then .waimai.data.customer.shark_config.shark_switch=1 else . end) catch $original")
+
+[MITM]
+hostname = portal-portm.meituan.com, h.meituan.com
