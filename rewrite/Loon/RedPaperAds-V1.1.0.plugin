@@ -1,4 +1,4 @@
-#!name=小红书去广告（V1.1.0 原生悬浮挂件测试）
+#!name = 小红书去广告 by ubik
 #!desc=原生去广告：开屏、推荐、搜索、视频流、详情推广、首页激励挂件；不解除水印或保存限制，不使用 JavaScript 或持久化存储。
 #App链接=https://apps.apple.com/app/id741292507
 #!author=RuCu6[https://github.com/RuCu6], fmz200[https://github.com/Moli-X/Tool/blob/X/Loon/Readme.md], ubikore（原生重写适配）
@@ -7,7 +7,7 @@
 #!system_version=
 #!loon_version=3.5.1(998)
 #!homepage=https://github.com/ubikore/ios-proxy-scripts/blob/main/rewrite/Loon/RedPaperAds-V1.1.0.plugin
-#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png
+#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png
 #!date=2026-12-20
 # 参考 RuCu6/fmz200 原插件；保留其广告字段处理，删除独立水印/保存功能。
 # 原插件镜像：https://github.com/Moli-X/Tool/blob/X/Loon/Plugin/Kelee/RedPaper_remove_ads.plugin

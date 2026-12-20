@@ -1,4 +1,5 @@
-#!name = Reddit 去广告（自用 V2.1.0）
+#!name = Reddit 去广告 by ubik
+#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Reddit.png
 #!desc = 过滤 GraphQL JSON 与 multipart/mixed 广告；保留 NSFW、账户偏好和原始评论广告字段；无需 Script-Hub。
 #!author = ubikore
 #!tag = 去广告

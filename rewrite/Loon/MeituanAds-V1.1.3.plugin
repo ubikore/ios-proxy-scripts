@@ -1,8 +1,8 @@
-#!name=美团去广告（V1.1.3 开屏缓存整合）
+#!name = 美团及外卖去广告 by ubik
 #!desc=覆盖美团及美团外卖开屏，移除搜索热词、发现热词、美团热搜、底部视频、小团AI tab 按钮、移除购物车顶部横幅和底部推流，移除我的页面底部推荐。如遇无网络禁用插件即可。
 #!author=ZenmoFeiShi[https://github.com/ZenmoFeiShi], ubikore（原生重写适配）
 #!tag=去广告
-#!icon=https://resource.wuyra.com/Icon/App_icon/120px/MeiTuan.png
+#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/MeiTuanItakeaway.png
 #!date=2026-12-20
 #!loon_version=3.5.1(983)
 # 原插件：https://github.com/Tartarus2014/Loon-Script/blob/master/Plugin/Block/MeiTuan.lpx

@@ -1,4 +1,5 @@
-#!name = 百度贴吧去广告（自用 V1.2.0 原生与卡片优化）
+#!name = 百度贴吧去广告 by ubik
+#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Tieba.png
 #!desc = 弱网实验组修复、开屏、悬浮广告、SDK 开关、Protobuf 精准过滤，保留正常帖子及未知字段。简单 JSON 原生化，新增吧内推荐卡片和活动入口过滤，非广告内容可选。
 #!author = ubikore
 #!tag = 去广告

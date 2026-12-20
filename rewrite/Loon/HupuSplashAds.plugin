@@ -1,4 +1,6 @@
-#!name = 虎扑开屏不白屏
+#!name = 虎扑去广告 by ubik
+#!author = ubik（整理，原作者未确认）
+#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!desc = 使用 Loon 原生 Mock 返回空广告 HTTP 200，减少开屏等待；仅处理 goblin 开屏接口。
 #!tag = 去广告
 # Version: 1.0.0 (2026-12-11)
