@@ -1,0 +1,103 @@
+#!name=美团去广告（V1.1.1 商家兼容修复）
+#!desc=覆盖美团及美团外卖开屏，移除搜索热词、发现热词、美团热搜、底部视频、小团AI tab 按钮、移除购物车顶部横幅和底部推流，移除我的页面底部推荐。如遇无网络禁用插件即可。
+#!author=ZenmoFeiShi[https://github.com/ZenmoFeiShi], ubikore（原生重写适配）
+#!tag=去广告
+#!icon=https://resource.wuyra.com/Icon/App_icon/120px/MeiTuan.png
+#!date=2026-12-20
+#!loon_version=3.5.1(983)
+# 原插件：https://github.com/Tartarus2014/Loon-Script/blob/master/Plugin/Block/MeiTuan.lpx
+# 保留原规则与六条复杂脚本处理，仅将购物车横幅、开屏转换为原生 jq。
+# 2026-12-20 外卖 8.88.0 HAR：日志记录实际开屏接口及 Shark 网关，但 HTTP 响应体未抓到。
+# loadInfo 仅过滤开屏字段，参考 blackmatrix7 startup.js；不拦截整个初始化接口。
+# https://gist.github.com/blackmatrix7/281d382cf84d0ada343f56244e8dcd3c
+# 2026-12-20 二次 HAR：新增 Shark IP 拦截造成商家头部/菜单等接口 -152，已完整回退该批传输层规则。
+# 仅保留新增的三项开屏 URL 重写；旧版 V1.0.0 规则保持原状。
+
+[Rule]
+DOMAIN, shark-mt.meituan.com, REJECT
+DOMAIN, shark-default.meituan.com, REJECT
+DOMAIN, shark-dp.meituan.com, REJECT
+DOMAIN, shark-ps.meituan.com, REJECT
+DOMAIN, shark-wm.sankuai.com, REJECT
+DOMAIN, shark.dianping.com, REJECT
+DOMAIN, httpdnsmultiapi.meituan.com, REJECT
+DOMAIN, httpdnsmultiapivip.meituan.com, REJECT
+DOMAIN, httpdns.meituan.com, REJECT
+DOMAIN, httpdnsvip.meituan.com, REJECT
+DOMAIN, dnspod.meituan.httpdns.qcloud.com, REJECT
+DOMAIN, dnspod.meituan.httpdns.start.qcloud.com, REJECT
+
+DOMAIN-WILDCARD, mquic-*.meituan.com, REJECT
+
+IP-CIDR, 202.90.108.13/32, REJECT, no-resolve
+IP-CIDR, 202.90.110.46/32, REJECT, no-resolve
+IP-CIDR, 202.90.108.69/32, REJECT, no-resolve
+IP-CIDR, 202.90.110.45/32, REJECT, no-resolve
+IP-CIDR, 202.90.108.68/32, REJECT, no-resolve
+IP-CIDR, 202.90.110.48/32, REJECT, no-resolve
+IP-CIDR, 202.90.108.67/32, REJECT, no-resolve
+IP-CIDR, 202.90.110.36/32, REJECT, no-resolve
+IP-CIDR, 202.90.108.54/32, REJECT, no-resolve
+IP-CIDR, 202.90.108.55/32, REJECT, no-resolve
+IP-CIDR, 203.76.217.51/32, REJECT, no-resolve
+IP-CIDR, 203.76.217.53/32, REJECT, no-resolve
+IP-CIDR, 203.76.217.241/32, REJECT, no-resolve
+IP-CIDR, 203.76.217.243/32, REJECT, no-resolve
+IP-CIDR, 103.202.146.30/32, REJECT, no-resolve
+IP-CIDR, 103.202.146.49/32, REJECT, no-resolve
+IP-CIDR, 101.50.8.64/32, REJECT, no-resolve
+IP-CIDR, 103.63.160.64/32, REJECT, no-resolve
+IP-CIDR, 103.63.160.69/32, REJECT, no-resolve
+IP-CIDR, 103.37.155.77/32, REJECT, no-resolve
+IP-CIDR, 103.37.155.60/32, REJECT, no-resolve
+IP-CIDR, 111.230.0.200/32, REJECT, no-resolve
+IP-CIDR, 139.9.47.231/32, REJECT, no-resolve
+IP-CIDR, 121.37.4.167/32, REJECT, no-resolve
+IP-CIDR, 119.29.126.219/32, REJECT, no-resolve
+IP-CIDR, 106.55.217.56/32, REJECT, no-resolve
+IP-CIDR, 103.37.152.224/32, REJECT, no-resolve
+IP-CIDR, 119.29.48.215/32, REJECT, no-resolve
+IP-CIDR, 42.193.128.160/32, REJECT, no-resolve
+
+IP-CIDR6, 2405:1480:3000:303b::303b/128, REJECT, no-resolve
+IP-CIDR6, 2405:1480:1000:3::1e/128, REJECT, no-resolve
+IP-CIDR6, 2405:1480:1000:4::15/128, REJECT, no-resolve
+IP-CIDR6, 2402:4e00:40:40::2:373/128, REJECT, no-resolve
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\.meituan\.com\//i then reject(404)
+
+request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(404)
+
+# 购物车顶部横幅：原生重写
+response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry/i && ${response.status} == 200 then response.json.jq("def clearArea($key): if type==\"object\" then reduce [\"resourcesMap\",\"resource\"][] as $r (. ; if (.[$r]|type)==\"object\" and (.[$r][$key]|type)==\"array\" then .[$r][$key]=[] else . end) else . end; clearArea(\"topBannerArea\") | if type==\"object\" and (.data|type)==\"object\" then .data |= clearArea(\"topBannerArea\") else . end")
+# 开屏：原生重写
+response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture/i && ${response.status} == 200 then response.json.jq("def clearArea($key): if type==\"object\" then reduce [\"resourcesMap\",\"resource\"][] as $r (. ; if (.[$r]|type)==\"object\" and (.[$r][$key]|type)==\"array\" then .[$r][$key]=[] else . end) else . end; clearArea(\"startupPicArea\") | if type==\"object\" and (.data|type)==\"object\" then .data |= clearArea(\"startupPicArea\") else . end")
+
+# 美团外卖开屏：专用接口直接返回空对象，初始化接口仅原生过滤开屏项。
+request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v\d+\/(?:openscreen|startpicture)(?:\?|$)/i then reject_dict(200)
+response if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v\d+\/loadInfo(?:\?|$)/i && ${response.status} == 200 then response.json.jq("if type==\"object\" and (.data|type)==\"object\" and (.data|has(\"startpicture\")) then .data.startpicture |= (if type==\"object\" then if has(\"ad\") or has(\"mk\") then (if has(\"ad\") then .ad=[] else . end) | (if has(\"mk\") then .mk=[] else . end) else . end elif type==\"array\" then [] else . end) else . end")
+
+[Script]
+# 首页标签：去掉 video、xiaotuan
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab/i then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团首页标签", requires_body=true
+
+# 信息流：清空 gwc_feed1_2265、personalcenter_2154 两个场景
+response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$)/i then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团信息流", requires_body=true
+
+# 我的页：去掉 mine_cross_recommend
+response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display/i then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团我的页面", requires_body=true
+
+# 搜索默认词与热词
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword/i then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团搜索热词", requires_body=true
+
+# 热搜推荐与 AI 气泡
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\//i then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团热搜推荐", requires_body=true
+
+# AI 助手角标配置
+response if ${url} ~= /^https?:\/\/assistify\.meituan\.com\/assistant\/getAppClientHornConfig/i then script("https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js") with tag="美团AI角标", requires_body=true
+
+
+
+[MITM]
+hostname = wmapi.meituan.com, apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com, httpdns.meituan.com, httpdnsmultiapi.meituan.com, httpdnsvip.meituan.com, httpdnsmultiapivip.meituan.com
