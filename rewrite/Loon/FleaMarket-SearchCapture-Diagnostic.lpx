@@ -1,0 +1,16 @@
+#!name=闲鱼搜索抓包诊断 by ubikore（临时）
+#!desc=仅供短时排查。尝试阻止候选 MTop 域名的 UDP/443 与 QUIC，观察是否回退 HTTPS；不修改响应内容。测试完成后关闭，可能影响共用淘宝网关。
+#!author=ubikore
+#!version=0.1.0
+#!date=2026-12-27
+
+[Rule]
+AND,((DOMAIN,acs.m.goofish.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,g-acs.m.goofish.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,acs.m.taobao.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,acs.m.goofish.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,g-acs.m.goofish.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
+
+[MITM]
+hostname = acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com
