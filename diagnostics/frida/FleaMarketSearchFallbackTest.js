@@ -1,5 +1,5 @@
 'use strict';
-// FleaMarket search HTTPS fallback TEST v0.4.0. Only changes two transport flags on exact search requests; no certificate, signing, payload, authentication, or global setting changes.
+// FleaMarket scoped transport selection experiment v0.5.0. Only exact search dispatch; no payload, signing, TLS or global changes.
 if (typeof ObjC === 'undefined' || !ObjC.available) {
   console.log('[XY] Objective-C bridge unavailable.');
 } else {
@@ -129,7 +129,7 @@ if (typeof ObjC === 'undefined' || !ObjC.available) {
   // Transport diagnostic: only log host, recognized API name, classes and protocol enum.
   // Full URL/query, headers and address identifiers are never emitted.
   const transportGetters=['connection','connectionType','connType','protocol','protocolType','transport','transportType','networkProtocol','usedProtocol'];
-  const urlGetters=['URL','url','requestURL','requestUrl','getURL','getUrl','URLRequest','urlRequest','httpRequest','request','originRequest','originalRequest','mtopRequest','nwRequest','response'];
+  const urlGetters=['URL','url','currentURL','originURL','currentURLString','originURLString','requestURL','requestUrl','getURL','getUrl','URLRequest','urlRequest','httpRequest','request','originRequest','originalRequest','mtopRequest','nwRequest','response'];
   const candidates=/^(?:[a-z0-9-]+\.)*(?:goofish\.com|taobao\.com)$/i;
   function urlInfo(value){
     const o=obj(value);if(!o)return null;
@@ -205,33 +205,60 @@ if (typeof ObjC === 'undefined' || !ObjC.available) {
     if(api&&!searchRE.test(api))return;
     if(!inspect(source,args[bodyIndex],api)&&api)log({event:'callback',source,api,bodyClass:obj(args[bodyIndex])?.$className||null});
   }
-  function searchFallback(v,api){
-    if(api!=='mtop.taobao.idlemtopsearch.search')return;
-    const o=obj(v);
-    if(!o||!is(o,'MtopExtRequest')){
-      log({event:'fallback',status:'unsupported-request-class',api,cls:o?.$className||null});return;
-    }
-    let oldHttps,oldSpdy;
-    const required=['isForceHttps','isForceSpdy','setIsForceHttps:','setIsForceSpdy:'];
-    try{
-      if(!required.every(k=>o.respondsToSelector_(ObjC.selector(k))))throw Error('missing selectors');
-      oldHttps=!!Number(o.isForceHttps());oldSpdy=!!Number(o.isForceSpdy());
-      // Request-level only. Keep TLS required and remove an explicit SPDY preference.
-      // Actual transport negotiation is still performed by the app/SDK.
-      o.setIsForceHttps_(true);
-      o.setIsForceSpdy_(false);
-      log({event:'fallback',status:'flags-applied',api,cls:o.$className,
-        before:{forceHttps:oldHttps,forceSpdy:oldSpdy},
-        after:{forceHttps:!!Number(o.isForceHttps()),forceSpdy:!!Number(o.isForceSpdy())}});
-    }catch(_){
-      try{if(oldHttps!==undefined)o.setIsForceHttps_(oldHttps);if(oldSpdy!==undefined)o.setIsForceSpdy_(oldSpdy);}catch(_){}
-      log({event:'fallback',status:'failed-or-rolled-back',api,cls:o.$className});
-    }
-  }
+  // Native dispatch disassembly: option.connectionType == 0 reaches NWHttpConnection.
+  // Overwrite the getter only inside dispatch for the exact search context and option object.
+  // The underlying option object itself and all other callers remain unchanged.
+  const testApi='mtop.taobao.idlemtopsearch.search', scopes=new Map();
+  let getterHooked=false;
+  function currentScope(t){const a=scopes.get(t);return a&&a[a.length-1]||null;}
+  function pushScope(t,s){const a=scopes.get(t)||[];a.push(s);scopes.set(t,a);}
+  function popScope(t,s){const a=scopes.get(t);if(!a)return;const i=a.lastIndexOf(s);if(i>=0)a.splice(i,1);if(!a.length)scopes.delete(t);}
+  try{
+    const m=C.NWConnectionOption['- connectionType'];
+    if(!m||typeof m.types!=='string'||!/^i/.test(m.types))throw Error('unexpected getter signature');
+    Interceptor.attach(m.implementation,{
+      onEnter(a){try{
+        const s=currentScope(this.threadId);
+        const o=obj(a[0]);
+        if(s&&s.option&&o&&o.handle.equals(s.option))this.xyScope=s;
+      }catch(_){}},
+      onLeave(v){try{
+        const s=this.xyScope;if(!s)return;
+        const from=v.toInt32();
+        v.replace(ptr(0));s.overrides++;
+        if(s.overrides<=4)log({event:'dispatch-override',api:testApi,before:from,after:0});
+      }catch(_){}}
+    });getterHooked=true;installed++;log({event:'hook',cls:'NWConnectionOption',sel:'connectionType',role:'scoped-test'});
+  }catch(_){log({event:'unavailable',cls:'NWConnectionOption',sel:'connectionType',role:'scoped-test'});}
+  try{
+    const m=C.NWURLConnection['- dispatch:'];
+    if(!getterHooked||!m||typeof m.types!=='string'||!/^@/.test(m.types))throw Error('unexpected dispatch signature');
+    Interceptor.attach(m.implementation,{
+      onEnter(a){try{
+        const ctx=obj(a[2]);
+        // Prevent nested unrelated dispatches from seeing an outer search scope.
+        const scope={option:null,overrides:0};
+        this.xyScope=scope;pushScope(this.threadId,scope);
+        if(!is(ctx,'NWRequestContext'))return;
+        const url=findURL(ctx), api=url?.api||apiOf(ctx)||null;
+        if(api!==testApi)return;
+        const opt=get(ctx,'option');
+        if(!is(opt,'NWConnectionOption')){
+          log({event:'dispatch-scope',status:'unexpected option class',api,cls:opt?.$className||null});return;
+        }
+        scope.option=opt.handle;
+        log({event:'dispatch-scope',status:'armed',api,optionClass:opt.$className,url});
+      }catch(_){}},
+      onLeave(v){try{
+        const s=this.xyScope;if(!s)return;
+        if(s.option)log({event:'dispatch-result',api:testApi,overrides:s.overrides,selectedClass:obj(v)?.$className||null});
+      }catch(_){}finally{if(this.xyScope)popScope(this.threadId,this.xyScope);}}
+    });installed++;log({event:'hook',cls:'NWURLConnection',sel:'dispatch:',role:'scoped-test'});
+  }catch(_){log({event:'unavailable',cls:'NWURLConnection',sel:'dispatch:',role:'scoped-test'});}
   hook('MtopService','-','async_call:delegate:startFilter:',{enter(a){
     const api=apiOf(a[2]);if(!api)return;
     log({event:'request',api});
-    if(searchRE.test(api)){searchUntil=Date.now()+60000;lastApi=api;searchFallback(a[2],api);}
+    if(searchRE.test(api)){searchUntil=Date.now()+60000;lastApi=api;}
   }});
   hook('MtopExtRequestHelper','+','printRequestFinishInfo:response:',{enter(a){callback('finishInfo',a,2,3);}});
   hook('MtopApiRequestDelegateImpl','-','requestSuccess:',{enter(a){callback('requestSuccess',a,2,2);}});
@@ -256,5 +283,5 @@ if (typeof ObjC === 'undefined' || !ObjC.available) {
   hook('NWTnetConnection','-','didReceiveResponse',{enter(a){transport('NWTnetConnection.response',a[0],null);}});
   hook('NWHttpConnection','-','updateRequest:withPolicy:',{enter(a){transport('NWHttpConnection.update',a[2],a[0]);}});
   setInterval(()=>{if(Date.now()<searchUntil)log({event:'summary',parsedCount,counters});},10000);
-  log({event:'ready',version:'0.4.0-fallback',hooks:installed});
+  log({event:'ready',version:'0.5.0-dispatch',hooks:installed});
 }
