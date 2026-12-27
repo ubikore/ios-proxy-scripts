@@ -1,0 +1,10 @@
+#!name=闲鱼 HTTP3 回退测试 by ubikore
+#!desc=实验性：仅拦截实机确认的 g-acs.m.goofish.com IPv6 服务器 UDP/QUIC 443；保留 TCP/TLS 及其他服务器。需在运行 Loon 的测试设备上使用。
+#!author=ubikore
+#!version=0.1.0
+#!date=2026-12-27
+
+[Rule]
+# Separate UDP and QUIC classification to match either without rejecting TCP.
+AND,((IP-CIDR6,2408:4001:f10::250/128),(PROTOCOL,QUIC),(DEST-PORT,443)),REJECT
+AND,((IP-CIDR6,2408:4001:f10::250/128),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
