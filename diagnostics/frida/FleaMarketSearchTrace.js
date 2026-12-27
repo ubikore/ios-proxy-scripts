@@ -1,5 +1,5 @@
 'use strict';
-// FleaMarket search trace v0.2.0. Read-only; no raw response values, credentials or request parameters logged.
+// FleaMarket search trace v0.3.0. Read-only; no raw response values, credentials or request parameters logged.
 if (typeof ObjC === 'undefined' || !ObjC.available) {
   console.log('[XY] Objective-C bridge unavailable.');
 } else {
@@ -126,6 +126,77 @@ if (typeof ObjC === 'undefined' || !ObjC.available) {
       });installed++;log({event:'hook',cls,sel});
     }catch(_){log({event:'unavailable',cls,sel});}
   }
+  // Transport diagnostic: only log host, recognized API name, classes and protocol enum.
+  // Full URL/query, headers and address identifiers are never emitted.
+  const transportGetters=['connection','connectionType','connType','protocol','protocolType','transport','transportType','networkProtocol','usedProtocol'];
+  const urlGetters=['URL','url','requestURL','requestUrl','getURL','getUrl','URLRequest','urlRequest','httpRequest','request','originRequest','originalRequest','mtopRequest','nwRequest','response'];
+  const candidates=/^(?:[a-z0-9-]+\.)*(?:goofish\.com|taobao\.com)$/i;
+  function urlInfo(value){
+    const o=obj(value);if(!o)return null;
+    let s=null;
+    if(is(o,'NSString'))s=o.toString();
+    else if(is(o,'NSURL')){const t=get(o,'absoluteString');if(t&&is(t,'NSString'))s=t.toString();}
+    if(!s)return null;
+    const m=/^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)([^?#]*)/i.exec(s);
+    if(!m)return null;
+    const h=m[2].replace(/:\d+$/,'').toLowerCase();
+    const a=/\b(mtop(?:\.[a-z0-9_-]+){2,})\b/i.exec(m[3]);
+    const api=a&&apiRE.test(a[1])?a[1]:null;
+    if(!candidates.test(h)&&!api)return null;
+    // A numeric address is useful only when the path positively identifies the API.
+    if(!/^[a-z0-9.-]{1,253}$/i.test(h))return null;
+    return {scheme:m[1].toLowerCase(),host:h,api};
+  }
+  function findURL(root){
+    const visited=new Set();let budget=40;
+    function walk(v,d){
+      const o=obj(v);if(!o||d>3||budget--<=0)return null;
+      const h=o.handle?.toString();if(h){if(visited.has(h))return null;visited.add(h);}
+      const u=urlInfo(o);if(u)return u;
+      for(const k of urlGetters){const a=get(o,k);if(a){const r=walk(a,d+1);if(r)return r;}}
+      return null;
+    }
+    return walk(root,0);
+  }
+  function metadata(o){
+    const r={}; if(!o)return r;
+    for(const k of transportGetters){
+      try{
+        if(!o.respondsToSelector_(ObjC.selector(k)))continue;
+        const fn=o[k];if(typeof fn!=='function')continue;
+        const sig=typeof fn.types==='string'?fn.types:'';
+        if(/^[cCsSiIlLqQB]/.test(sig)){
+          const v=Number(o[k]());if(Number.isFinite(v)&&v>=-1&&v<65536)r[k]=v;
+          continue;
+        }
+        if(!/^[@#]/.test(sig))continue;
+        const v=get(o,k);if(!v)continue;
+        if(is(v,'NSString')){
+          const z=v.toString();
+          if(/^(?:http(?:[123]|\/?[123](?:\.\d)?)?|https|h2|h3|quic|spdy(?:\/\d(?:\.\d)?)?|tnet|tcp|udp|ssl|tls|long|short|unknown)$/i.test(z))r[k]=z;
+        }else if(is(v,'NSNumber')){const n=Number(v.intValue());if(Number.isFinite(n)&&n>=-1&&n<65536)r[k]=n;}
+        else r[k]={class:v.$className};
+      }catch(_){}
+    }
+    return r;
+  }
+  let transportBusy=false;
+  function transport(source,root,related){
+    if(Date.now()>searchUntil||busy||transportBusy)return;
+    transportBusy=true;
+    try{
+    const a=obj(root),b=obj(related);if(!a&&!b)return;
+    tick(source);
+    const url=findURL(a)||findURL(b), api=apiOf(a)||apiOf(b)||url?.api||null;
+    if(api&&!searchRE.test(api))return;
+    if(!api&&!url)return;
+    const row={event:'transport',source,api:api||null,association:api?'identified':'host-only',url:url||null,requestClass:a?.$className||null,relatedClass:b?.$className||null,transport:metadata(a),relatedTransport:metadata(b)};
+    const fp=JSON.stringify(row);const now=Date.now();
+    if(now-(recent.get(fp)||0)<250)return;
+    recent.set(fp,now);if(recent.size>80)recent.clear();
+    log(row);
+    }finally{transportBusy=false;}
+  }
   function tick(source){counters[source]=(counters[source]||0)+1;}
   function callback(source,args,reqIndex,bodyIndex){
     if(Date.now()>searchUntil||busy)return;
@@ -141,7 +212,7 @@ if (typeof ObjC === 'undefined' || !ObjC.available) {
   }});
   hook('MtopExtRequestHelper','+','printRequestFinishInfo:response:',{enter(a){callback('finishInfo',a,2,3);}});
   hook('MtopApiRequestDelegateImpl','-','requestSuccess:',{enter(a){callback('requestSuccess',a,2,2);}});
-  hook('MtopService','-','requestFinished:',{enter(a){callback('requestFinished',a,2,2);}});
+  hook('MtopService','-','requestFinished:',{enter(a){transport('Mtop.requestFinished',a[2],null);callback('requestFinished',a,2,2);}});
   hook('MtopExtResponse','-','initWithHTTPStatuCode:HTTPHeaders:HTTPBody:request:',{enter(a){callback('HTTPBody',a,5,4);}});
   hook('MtopExtResponse','-','parseBodyJson:request:HTTPStatuCode:',{enter(a){callback('parseBodyJson',a,3,2);}});
   hook('MtopStreamResponse','-','initWithRequest:data:streamId:',{enter(a){callback('streamResponse',a,2,3);}});
@@ -155,6 +226,12 @@ if (typeof ObjC === 'undefined' || !ObjC.available) {
   hook('NSJSONSerialization','+','JSONObjectWithStream:options:error:',{leave(v){
     if(Date.now()<searchUntil&&!busy){tick('NSJSONStream');emit('NSJSONStream',null,v,true);}
   }});
+  hook('NWRequestContext','-','initWithRequest:withConnection:withOption:withDelegate:withDelegateQueue:',{enter(a){transport('NWRequestContext',a[2],a[3]);}});
+  hook('NWSPDYRequest','-','initWithURLRequest:requestId:URLConnection:hostSessionMgr:delegate:',{enter(a){transport('NWSPDYRequest.init',a[2],null);}});
+  hook('NWSPDYSession','-','sendRequest:',{enter(a){transport('NWSPDYSession.sendRequest',a[2],a[0]);}});
+  hook('NWTnetConnection','-','initWithRequest:',{enter(a){transport('NWTnetConnection.init',a[2],null);}});
+  hook('NWTnetConnection','-','didReceiveResponse',{enter(a){transport('NWTnetConnection.response',a[0],null);}});
+  hook('NWHttpConnection','-','updateRequest:withPolicy:',{enter(a){transport('NWHttpConnection.update',a[2],a[0]);}});
   setInterval(()=>{if(Date.now()<searchUntil)log({event:'summary',parsedCount,counters});},10000);
-  log({event:'ready',version:'0.2.0',hooks:installed});
+  log({event:'ready',version:'0.3.0',hooks:installed});
 }
