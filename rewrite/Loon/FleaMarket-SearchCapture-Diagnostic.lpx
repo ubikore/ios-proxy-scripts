@@ -1,7 +1,7 @@
 #!name=闲鱼搜索抓包诊断 by ubikore（临时）
 #!desc=仅供短时排查。保留候选 MTop 网关的 UDP/443 与 QUIC 拒绝；对实际观察到的闲鱼 AMDC 请求尝试普通 gzip，不修改调度响应。测试完成后关闭。
 #!author=ubikore
-#!version=0.2.0
+#!version=0.2.1
 #!date=2026-12-27
 
 [Rule]
@@ -14,7 +14,7 @@ AND,((DOMAIN,acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
 
 [Rewrite]
 # 仅匹配实测地址、接口及闲鱼版本，观察调度响应压缩格式。
-request if ${url} ~= /^http:\/\/139\.95\.(?:0\.151|4\.98)\/amdc\/mobileDispatch\?(?:[^#]*&)?appVersion=7\.29\.(?:60|70)(?:&|$)/ then request.header.set("Accept-Encoding", "gzip") | request.header.del("Sec-Available-Dictionary")
+request if ${url} ~= /^http:\/\/139\.95\.(?:0\.151|4\.98)(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.(?:60|70)(?:&|$)/ then request.header.set("Accept-Encoding", "gzip") | request.header.del("Sec-Available-Dictionary")
 
 [MITM]
 hostname = acs.m.goofish.com, g-acs.m.goofish.com, acs.m.taobao.com
