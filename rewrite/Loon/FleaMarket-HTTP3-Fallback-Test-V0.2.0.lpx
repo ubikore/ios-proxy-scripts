@@ -1,0 +1,19 @@
+#!name=闲鱼 HTTP3 回退测试 V0.2.0 by ubikore
+#!desc=实验性：基于 QUIC Initial SNI 确认的两个闲鱼 API 域名及端点，仅拒绝 UDP/QUIC 443；保留 TCP 和图片 CDN。关闭旧版本后单独测试。
+#!author=ubikore
+#!version=0.2.0
+#!date=2026-12-27
+
+[Rule]
+# Host rules handle dynamic addresses when the domain is visible.
+AND,((DOMAIN,g-acs.m.goofish.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,g-acs.m.goofish.com),(PROTOCOL,QUIC),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,acs.m.goofish.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,acs.m.goofish.com),(PROTOCOL,QUIC),(DEST-PORT,443)),REJECT
+# IP-only fallback covers confirmed QUIC draft-29 endpoints and the previous V6 endpoint.
+AND,((IP-CIDR6,2408:4001:f00::1161/128),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((IP-CIDR6,2408:4001:f00::1161/128),(PROTOCOL,QUIC),(DEST-PORT,443)),REJECT
+AND,((IP-CIDR6,2408:4001:f00::11e8/128),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((IP-CIDR6,2408:4001:f00::11e8/128),(PROTOCOL,QUIC),(DEST-PORT,443)),REJECT
+AND,((IP-CIDR6,2408:4001:f10::250/128),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((IP-CIDR6,2408:4001:f10::250/128),(PROTOCOL,QUIC),(DEST-PORT,443)),REJECT
