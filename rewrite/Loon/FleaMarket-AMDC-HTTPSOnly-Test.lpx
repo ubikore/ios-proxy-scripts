@@ -1,0 +1,11 @@
+#!name=闲鱼 AMDC HTTPS 回退测试 V0.1.0 by ubikore
+#!desc=实验性：只处理闲鱼7.29.70 AMDC 调度中的 acs.m.goofish.com 和 g-acs.m.goofish.com；已有 HTTPS 443 候选才移除 HTTP2/HTTP3 属性，其他域名、地址、TTL、secData 保持不变。不封锁连接，异常立即停用。
+#!author=ubikore
+#!version=0.1.0
+#!date=2026-12-28
+
+[Rewrite]
+request if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${request.method} == "POST" then request.header.set("Accept-Encoding","gzip") | request.header.del("Sec-Available-Dictionary")
+
+[Script]
+response if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarket-AMDC-HTTPSOnly.js") with tag="XY AMDC HTTPS Only", requires_body=true, timeout=10
