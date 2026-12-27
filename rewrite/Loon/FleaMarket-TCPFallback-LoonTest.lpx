@@ -1,0 +1,16 @@
+#!name=闲鱼 TCP 回退测试 V0.1.0 by ubikore
+#!desc=实验性原生规则；仅针对实测候选端点的 TCP/443，排除 HTTP、HTTPS 分类，使用 REJECT-NO-DROP。不是 D1/D5 字节匹配；关闭路由器测试规则后短时验证，异常立即停用。
+#!author=ubikore
+#!version=0.1.0
+#!date=2026-12-28
+
+[Rule]
+# Protocol classification and exact endpoints only; no UDP/QUIC rules.
+# NOT guards are intentional; native protocol classification needs device validation.
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(IP-CIDR,203.119.238.12/32,no-resolve)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(IP-CIDR,59.82.113.36/32,no-resolve)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(IP-CIDR,112.122.159.10/32,no-resolve)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(IP-CIDR6,2408:4001:f00::22de/128,no-resolve)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(IP-CIDR6,2408:4001:f00::2a2/128,no-resolve)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(DOMAIN,g-acs.m.goofish.com)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(DOMAIN,acs.m.goofish.com)),REJECT-NO-DROP
