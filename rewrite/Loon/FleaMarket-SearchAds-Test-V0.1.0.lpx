@@ -1,0 +1,11 @@
+#!name=闲鱼搜索去广告 by ubikore（测试）
+#!desc=仅尝试过滤搜索结果卡片的阿里妈妈广告标记；不修改分页、登录及商品详情。
+#!author=ubikore
+#!version=0.1.0
+#!date=2026-12-27
+
+[Rewrite]
+^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search(?:\/|\?|$) response-body-json-jq '. as $original | try (if (.data.resultList | type) == "array" then .data.resultList |= map(select((try (.data.item.main.exContent.isAliMaMaAD | tostring | ascii_downcase | (. == "true" or . == "1")) catch false) | not)) else . end) catch $original'
+
+[MITM]
+hostname = acs.m.goofish.com, g-acs.m.goofish.com
