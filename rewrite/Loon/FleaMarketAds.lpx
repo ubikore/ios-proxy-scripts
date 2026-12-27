@@ -1,0 +1,30 @@
+#!name=闲鱼去广告 by ubikore
+#!desc=AMDC HTTPS 回退（闲鱼 7.29.70）及搜索、首页推荐、同城信息流、同城悬浮营销球去广告；保留原生商品推广 xy_tt、普通商品和分页字段。
+#!author=ubikore
+#!version=1.0.0
+#!date=2026-12-28
+#!tag=去广告
+#!openUrl=https://apps.apple.com/app/id510909506
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/FleaMarket.png
+
+[Rewrite]
+# AMDC：仅闲鱼指定版本调度，保留原版请求规则
+request if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${request.method} == "POST" then request.header.set("Accept-Encoding","gzip") | request.header.del("Sec-Available-Dictionary")
+
+# 搜索：保留实测有效的原版规则
+^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search(?:\/|\?|$) response-body-json-jq '. as $original | try (if (.data.resultList | type) == "array" then .data.resultList |= map(select((try (.data.item.main.exContent.isAliMaMaAD | tostring | ascii_downcase | (. == "true" or . == "1")) catch false) | not)) else . end) catch $original'
+
+# 首页：仅删除确认为 AD/AdCard 的条目
+response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.sections | type) == \"array\" then .data.sections |= map(select(((.data.bizType? == \"AD\") and (.data.cardTypeValue? == \"AdCard\")) | not)) else . end) catch $original")
+
+# 同城：显式商业广告与独立活动营销卡片；保留正常业务卡与 xy_tt
+response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.sections | type) == \"array\" then .data.sections |= map(select((((.data.bizType? == \"AD\") and (.template.cardEnum? == \"ads\")) or (.template.name? == \"idlefish_local_feed2_marketing\")) | not)) else . end) catch $original")
+# 同城悬浮球：仅删除明确对应同城营销浮层的策略，保留其他页面与响应字段
+response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategies | type) == \"array\" then .data.strategies |= map(select(((.type? == \"FLOAT_LAYER\" and .data.name? == \"闲鱼同城首页-POP-通用悬浮球\")) | not)) else . end) catch $original")
+response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.get(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategy | type) == \"object\" and (.data.strategy | (.type? == \"FLOAT_LAYER\" and .data.name? == \"闲鱼同城首页-POP-通用悬浮球\")) then del(.data.strategy) else . end) catch $original")
+
+[Script]
+response if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarket-AMDC-HTTPSOnly.js") with tag="XY AMDC HTTPS Only", requires_body=true, timeout=10
+
+[MITM]
+hostname = acs.m.goofish.com, g-acs.m.goofish.com
