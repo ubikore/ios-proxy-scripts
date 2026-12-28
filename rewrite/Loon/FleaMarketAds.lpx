@@ -1,11 +1,22 @@
 #!name=闲鱼去广告 by ubikore
-#!desc=AMDC HTTPS 回退（闲鱼 7.29.70）及搜索、首页推荐、同城信息流、同城悬浮营销球去广告；保留原生商品推广 xy_tt、普通商品和分页字段。
+#!desc=AMDC HTTPS 回退及搜索、首页、同城去广告；新增独立可选营销净化开关，默认全部关闭。保留正常商品和分页字段。
 #!author=ubikore
-#!version=1.0.0
+#!version=1.1.0
 #!date=2026-12-28
 #!tag=去广告
 #!openUrl=https://apps.apple.com/app/id510909506
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/FleaMarket.png
+
+[Argument]
+blockHomeXY = switch,false,type=boolean,tag=首页隐藏商品推广,desc=过滤带完整推广计划标记的 xy_tt 普通商品
+blockLocalXY = switch,false,type=boolean,tag=同城隐藏商品推广,desc=过滤带完整推广计划标记的 xy_tt 普通商品
+blockSearchShade = switch,false,type=boolean,tag=搜索框推荐词,desc=清空首页和详情页搜索框自动推荐词
+blockSearchHot = switch,false,type=boolean,tag=搜索营销热词,desc=移除搜索激活页 hotwords 和行情热点卡片，保留其他搜索内容
+blockHomeBadge = switch,false,type=boolean,tag=首页活动角标,desc=仅删除顶部标签的营销角标和氛围素材
+blockHomePromo = switch,false,type=boolean,tag=首页红包与借钱入口,desc=隐藏领红包、借钱和鱼币抵钱三个频道入口
+blockCoin = switch,false,type=boolean,tag=首页闲鱼币氛围,desc=移除指定闲鱼币入口氛围策略
+blockPublishBall = switch,false,type=boolean,tag=底部动态发布球,desc=移除动态营销发布球策略，需实测默认发布按钮是否正常
+blockLocalService = switch,false,type=boolean,tag=同城顶部服务推广,desc=隐藏整张同城顶部营销服务卡，保留顶部导航
 
 [Rewrite]
 # AMDC：仅闲鱼指定版本调度，保留原版请求规则
@@ -22,6 +33,22 @@ response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao
 # 同城悬浮球：仅删除明确对应同城营销浮层的策略，保留其他页面与响应字段
 response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategies | type) == \"array\" then .data.strategies |= map(select(((.type? == \"FLOAT_LAYER\" and .data.name? == \"闲鱼同城首页-POP-通用悬浮球\")) | not)) else . end) catch $original")
 response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.get(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategy | type) == \"object\" and (.data.strategy | (.type? == \"FLOAT_LAYER\" and .data.name? == \"闲鱼同城首页-POP-通用悬浮球\")) then del(.data.strategy) else . end) catch $original")
+
+# 可选净化：仅开启相应设置时执行，原有基础过滤不变
+response if ${blockHomeXY} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.sections | type) == \"array\" then .data.sections |= map(select(((.data.bizType? == \"item\") and (.data.clickParam.args.idle_ad_type? == \"xy_tt\") and ((.data.clickParam.args.ad_group_id? // \"\") | tostring | test(\"^[1-9][0-9]*$\")) and ((.data.clickParam.args.ad_campaign_id? // \"\") | tostring | test(\"^[1-9][0-9]*$\"))) | not)) else . end) catch $original")
+response if ${blockLocalXY} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.sections | type) == \"array\" then .data.sections |= map(select(((.data.bizType? == \"item\") and (.data.clickParam.args.idle_ad_type? == \"xy_tt\") and ((.data.clickParam.args.ad_group_id? // \"\") | tostring | test(\"^[1-9][0-9]*$\")) and ((.data.clickParam.args.ad_campaign_id? // \"\") | tostring | test(\"^[1-9][0-9]*$\"))) | not)) else . end) catch $original")
+response if ${blockSearchShade} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.singleShadeWords | type) == \"array\" then .data.singleShadeWords = [] else . end) catch $original")
+response if ${blockSearchShade} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.detailpage\.search\.shade(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.idleShadeOutputDo.result | type) == \"array\" then .data.idleShadeOutputDo.result = [] else . end) catch $original")
+response if ${blockSearchHot} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.resultList | type) == \"array\" then .data.resultList |= map(select((.type? == \"MarketHotSpot\") | not)) else . end) catch $original")
+response if ${blockSearchHot} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.cardList | type) == \"array\" then .data.cardList |= map(if (.cardData | type) == \"object\" then del(.cardData.hotwords) else . end) else . end) catch $original")
+response if ${blockHomeBadge} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list(?:\/|\?|$)/i then response.json.jq(". as $original | try (def clean: if (.showInfo | type) == \"object\" then del(.showInfo.rightTagImage, .showInfo.atmosphereImageUrl) else . end; (if (.data.headList | type) == \"array\" then .data.headList |= map(clean) else . end) | (if (.data.next.headList | type) == \"array\" then .data.next.headList |= map(clean) else . end) | (if (.data.circleList | type) == \"array\" then .data.circleList |= map(clean) else . end)) catch $original")
+response if ${blockHomePromo} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh(?:\/|\?|$)/i then response.json.jq(". as $original | try (def clean: if type == \"object\" and (.widgets | type) == \"array\" then .widgets |= map(if (.widgetDO.channelDOList | type) == \"array\" then .widgetDO.channelDOList |= map(select((.title? == \"领红包\" or .title? == \"借钱\" or .title? == \"鱼币抵钱\") | not)) else . end) else . end; (if (.data.homeTopList | type) == \"array\" then .data.homeTopList |= map(clean) else . end) | (if (.data.widgetReturnDO | type) == \"object\" then .data.widgetReturnDO |= clean else . end)) catch $original")
+response if ${blockHomePromo} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get(?:\/|\?|$)/i then response.json.jq(". as $original | try (def clean: if type == \"object\" and (.widgets | type) == \"array\" then .widgets |= map(if (.widgetDO.channelDOList | type) == \"array\" then .widgetDO.channelDOList |= map(select((.title? == \"领红包\" or .title? == \"借钱\" or .title? == \"鱼币抵钱\") | not)) else . end) else . end; (if (.data.homeTopList | type) == \"array\" then .data.homeTopList |= map(clean) else . end) | (if (.data.widgetReturnDO | type) == \"object\" then .data.widgetReturnDO |= clean else . end)) catch $original")
+response if ${blockLocalService} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.data.components | type) == \"array\" then .data.data.components |= map(select((.key? == \"fish_home_activity_enter_cardV1\") | not)) else . end) catch $original")
+response if ${blockCoin} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategies | type) == \"array\" then .data.strategies |= map(select(((.type? == \"BIZ_IDLE_COIN_ENTRANCE_2\" and .data.name? == \"首页闲鱼币入口氛围\")) | not)) else . end) catch $original")
+response if ${blockCoin} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.get(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategy | type) == \"object\" and (.data.strategy | (.type? == \"BIZ_IDLE_COIN_ENTRANCE_2\" and .data.name? == \"首页闲鱼币入口氛围\")) then del(.data.strategy) else . end) catch $original")
+response if ${blockPublishBall} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategies | type) == \"array\" then .data.strategies |= map(select(((.type? == \"BIZ_PUBLISH_BALL\" and .data.name? == \"首页底部发布球\")) | not)) else . end) catch $original")
+response if ${blockPublishBall} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.get(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategy | type) == \"object\" and (.data.strategy | (.type? == \"BIZ_PUBLISH_BALL\" and .data.name? == \"首页底部发布球\")) then del(.data.strategy) else . end) catch $original")
 
 [Script]
 response if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarket-AMDC-HTTPSOnly.js") with tag="XY AMDC HTTPS Only", requires_body=true, timeout=10
