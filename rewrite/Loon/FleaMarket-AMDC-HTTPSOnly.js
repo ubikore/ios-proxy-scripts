@@ -1,4 +1,4 @@
-// FleaMarket AMDC HTTPS preference — narrowly scoped response edit.
+// FleaMarket AMDC HTTPS preference v1.2.0 — narrowly scoped by appkey, independent of app version.
 (() => {
   const targets = new Set(["acs.m.goofish.com", "g-acs.m.goofish.com"]);
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -32,9 +32,7 @@
   }
   try {
     const url=$request.url||"";
-    if(!/^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?/.test(url) ||
-       !/[?&]appkey=12431167(?:&|$)/.test(url) ||
-       !/[?&]appVersion=7\.29\.70(?:&|$)/.test(url) ||
+    if(!/^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#&]*&)*appkey=12431167(?:&|$)/.test(url) ||
        typeof $response.body!=="string") { $done({});return; }
     let raw=$response.body.trim(),obj,depth=0;
     for(;depth<=2;depth++) {
