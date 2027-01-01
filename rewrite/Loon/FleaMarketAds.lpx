@@ -1,8 +1,8 @@
 #!name=闲鱼去广告 by ubikore
-#!desc=AMDC HTTPS 回退及搜索、首页、同城去广告；新增独立可选营销净化开关，默认全部关闭。保留正常商品和分页字段。
+#!desc=AMDC HTTPS 回退不再限定闲鱼版本；搜索、首页、同城去广告及可选营销净化（默认关闭），保留正常商品和分页字段。
 #!author=ubikore
-#!version=1.1.0
-#!date=2026-12-28
+#!version=1.2.0
+#!date=2027-01-02
 #!tag=去广告
 #!openUrl=https://apps.apple.com/app/id510909506
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/FleaMarket.png
@@ -19,8 +19,8 @@ blockPublishBall = switch,false,type=boolean,tag=底部动态发布球,desc=移�
 blockLocalService = switch,false,type=boolean,tag=同城顶部服务推广,desc=隐藏整张同城顶部营销服务卡，保留顶部导航
 
 [Rewrite]
-# AMDC：仅闲鱼指定版本调度，保留原版请求规则
-request if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${request.method} == "POST" then request.header.set("Accept-Encoding","gzip") | request.header.del("Sec-Available-Dictionary")
+# AMDC：仅匹配闲鱼 appkey，不限定版本或查询参数顺序
+request if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#&]*&)*appkey=12431167(?:&|$)/ && ${request.method} == "POST" then request.header.set("Accept-Encoding","gzip") | request.header.del("Sec-Available-Dictionary")
 
 # 搜索：保留实测有效的原版规则
 ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search(?:\/|\?|$) response-body-json-jq '. as $original | try (if (.data.resultList | type) == "array" then .data.resultList |= map(select((try (.data.item.main.exContent.isAliMaMaAD | tostring | ascii_downcase | (. == "true" or . == "1")) catch false) | not)) else . end) catch $original'
@@ -51,7 +51,7 @@ response if ${blockPublishBall} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\
 response if ${blockPublishBall} == true && ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.get(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.strategy | type) == \"object\" and (.data.strategy | (.type? == \"BIZ_PUBLISH_BALL\" and .data.name? == \"首页底部发布球\")) then del(.data.strategy) else . end) catch $original")
 
 [Script]
-response if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167&(?:[^#]*&)?appVersion=7\.29\.70(?:&|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarket-AMDC-HTTPSOnly.js") with tag="XY AMDC HTTPS Only", requires_body=true, timeout=10
+response if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#&]*&)*appkey=12431167(?:&|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarket-AMDC-HTTPSOnly.js") with tag="XY AMDC HTTPS Only", requires_body=true, timeout=10
 
 [MITM]
 hostname = acs.m.goofish.com, g-acs.m.goofish.com
