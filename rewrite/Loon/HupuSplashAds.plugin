@@ -3,6 +3,7 @@
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!desc = 使用 Loon 原生 Mock 返回空广告 HTTP 200，减少开屏等待；仅处理 goblin 开屏接口。
 #!tag = 去广告
+#!date = v1.0.0
 # Version: 1.0.0 (2026-12-11)
 # 基于用户提供并实机验证的社区规则，原作者未确认。
 # 请停用其他匹配同一接口的去广告插件及拒绝规则。

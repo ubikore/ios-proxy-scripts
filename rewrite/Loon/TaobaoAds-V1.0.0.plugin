@@ -4,7 +4,7 @@
 #!tag = 去广告
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Taobao.png
 #!loon_version = 3.5.4(1028)
-#!date = 2026-12-20
+#!date = v1.0.0
 # 原作者：https://github.com/xingjiu29/Taobao
 # 固定已核对的上游版本 2dde0f6134c8297ae993a98f5c02de2b4c678d47；保持原响应处理。
 # 移除两条被前面 response script 完全覆盖的规则；请求拦截拆为小脚本。

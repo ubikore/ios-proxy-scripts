@@ -3,6 +3,7 @@
 #!desc = 过滤 GraphQL JSON 与 multipart/mixed 广告；保留 NSFW、账户偏好和原始评论广告字段；无需 Script-Hub。
 #!author = ubikore
 #!tag = 去广告
+#!date = v2.1.0
 #!loon_version = 3.5.1(983)
 
 [Script]

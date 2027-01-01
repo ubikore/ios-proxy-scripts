@@ -4,7 +4,7 @@
 #!author = ubikore
 #!tag = 去广告
 #!loon_version = 3.5.1(983)
-#!date = 2026-12-20
+#!date = v1.2.0
 # 功能参考 app2smile/rules、可莉及 nekosayax Tieba.AdBlock（2026-12-19）；独立实现，推荐卡片路径经 HAR 验证。
 
 [Argument]

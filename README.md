@@ -11,7 +11,7 @@ iOS 代理工具的重写配置与脚本。目前提供 Quantumult X 的 Reddit 
 | 虎扑 | 为 goblin 开屏广告接口返回空广告数据，避免拒绝请求造成等待 | Quantumult X | [HupuSplashAds.conf](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/QuantumultX/HupuSplashAds.conf) |
 | 虎扑 | 原生 Rewrite V2 Mock 空广告响应，减少开屏白屏等待 | Loon | [HupuSplashAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/HupuSplashAds.plugin) |
 | 豆瓣 | 原生 Rewrite V2 / JQ，过滤开屏、信息流、广告 SDK 配置及广告素材 | Loon | [DoubanAds.plugin](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/DoubanAds.plugin) |
-| 闲鱼 | AMDC HTTPS 回退（7.29.70）、搜索、首页推荐、同城信息流及悬浮营销球过滤；保留 xy_tt 商品推广 | Loon | [FleaMarketAds.lpx](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarketAds.lpx) |
+| 闲鱼 | AMDC HTTPS 回退，过滤搜索显式广告及带曝光追踪的 `xy_tt` 卡片、首页和同城广告、同城悬浮营销球 | Loon | [FleaMarketAds.lpx](https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarketAds.lpx) |
 
 Quantumult X 用户复制对应 .conf 订阅链接，在 Quantumult X「重写 → 引用」中添加。例如 Reddit：
 
@@ -117,14 +117,18 @@ https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/Do
 
 ## 闲鱼去广告（Loon）
 
-当前版本：v1.1.0（2026-12-28）。合并此前独立的 AMDC HTTPS 回退、搜索和首页推荐测试插件，并加入同城广告、活动营销卡片及指定悬浮球策略过滤。AMDC 范围保持闲鱼 7.29.70、appkey 12431167，保留已有的远程 JS；其他过滤使用原生 JQ。默认保留 `xy_tt` 商品推广及分页字段。v1.1.0 新增九个独立 `[Argument]` 开关（均默认关闭）：首页/同城原生推广、搜索框推荐词、搜索营销热词、首页角标、首页红包及借钱入口、闲鱼币氛围、动态发布球、同城顶部服务推广。可在插件详情中按需启用；动态发布球关闭后的原生发布按钮仍需实机确认。未改动区域识别、账户或交易字段。
+当前版本为 v1.2.1（2027-01-02）。搜索主结果继续移除显式广告，并过滤同时满足 `idle_ad_type == "xy_tt"` 和 `idle_ad_track` 为非空追踪字符串的卡片。正常商品的内容、顺序和分页字段均保留。AMDC HTTPS 回退匹配闲鱼 appkey 12431167，适用于不同 App 版本；搜索、首页和同城过滤使用 Loon 原生 JQ。首页及同城的 `xy_tt` 推广仍由各自的可选开关控制，默认关闭。
+
+插件详情提供九个默认关闭的 `[Argument]` 开关，可按需开启首页和同城原生推广过滤、清空搜索框推荐词、移除搜索营销热词、首页活动角标、首页红包与借钱入口、闲鱼币氛围、动态发布球和同城顶部服务推广。
 
 ```ini
 [Plugin]
 https://raw.githubusercontent.com/ubikore/ios-proxy-scripts/main/rewrite/Loon/FleaMarketAds.lpx, tag=闲鱼去广告 by ubikore, enabled=true
 ```
 
-启用合并插件前停用旧的 AMDC、搜索、首页、同城测试插件及其他重叠的闲鱼重写。第三方插件的其他页面净化（如开屏、我的页面）未并入本版；旧测试文件暂保留供回退。离线验证：同城 69 张卡片移除 7 张（6 张显式广告和 1 张活动营销卡片），保留两张 xy_tt 及住房出租卡；首页 110 张中移除 9 张；仅删除同城浮层策略，保留其他策略。搜索规则与原实测版本一致。合并版仍需实机复测。
+启用合并插件前停用旧的 AMDC、搜索、首页、同城测试插件及其他重叠的闲鱼重写。第三方插件的其他页面净化（如开屏、我的页面）未并入本插件；旧测试文件可用于回退。
+
+闲鱼 7.29.80 的 94 号抓包包含 12 条原始搜索响应和 137 条结果。离线回放移除 6 张显式广告卡片和 22 张带曝光追踪的 `xy_tt` 卡片，其余 109 条结果的内容及顺序与原规则一致。此前的同城离线验证在 69 张卡片中移除 7 张广告和营销卡片，保留两张 `xy_tt` 卡片及住房出租卡；首页在 110 张卡片中移除 9 张。同城悬浮球规则只删除对应的营销策略。
 
 ## 参考
 

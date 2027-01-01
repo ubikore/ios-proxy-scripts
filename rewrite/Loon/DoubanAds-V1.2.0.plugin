@@ -3,6 +3,7 @@
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DouBan.png
 #!desc = 适配豆瓣 7.140.0，保留已验证去广告规则，补充首页及影视广告，并提供可关闭的行为统计过滤。原生重写，无 JavaScript。
 #!tag = 去广告
+#!date = v1.2.0
 #!loon_version = 3.5.1(978)
 #!homepage = https://github.com/ubikore/ios-proxy-scripts/blob/main/rewrite/Loon/DoubanAds-V1.2.0.plugin
 # 原开屏及通用广告规则来自 @ddgksf2013（墨鱼）。

@@ -3,7 +3,7 @@
 #!author=ZenmoFeiShi[https://github.com/ZenmoFeiShi], ubikore（原生重写适配）
 #!tag=去广告
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/MeiTuanItakeaway.png
-#!date=2026-12-21
+#!date=v1.2.0
 #!loon_version=3.5.1(983)
 # 原插件：https://github.com/Tartarus2014/Loon-Script/blob/master/Plugin/Block/MeiTuan.lpx
 # 保留原规则与六条复杂脚本处理，仅将购物车横幅、开屏转换为原生 jq。

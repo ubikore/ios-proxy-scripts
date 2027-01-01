@@ -1,8 +1,8 @@
 #!name=闲鱼去广告 by ubikore
-#!desc=AMDC HTTPS 回退不再限定闲鱼版本；搜索、首页、同城去广告及可选营销净化（默认关闭），保留正常商品和分页字段。
+#!desc=过滤显式搜索广告和带广告曝光追踪的 xy_tt 搜索卡片；支持 AMDC HTTPS 回退、首页及同城去广告，保留正常商品和分页字段。
 #!author=ubikore
-#!version=1.2.0
-#!date=2027-01-02
+#!version=1.2.1
+#!date=v1.2.1
 #!tag=去广告
 #!openUrl=https://apps.apple.com/app/id510909506
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/FleaMarket.png
@@ -22,8 +22,8 @@ blockLocalService = switch,false,type=boolean,tag=同城顶部服务推广,desc=
 # AMDC：仅匹配闲鱼 appkey，不限定版本或查询参数顺序
 request if ${url} ~= /^http:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::80)?\/amdc\/mobileDispatch\?(?:[^#&]*&)*appkey=12431167(?:&|$)/ && ${request.method} == "POST" then request.header.set("Accept-Encoding","gzip") | request.header.del("Sec-Available-Dictionary")
 
-# 搜索：保留实测有效的原版规则
-^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search(?:\/|\?|$) response-body-json-jq '. as $original | try (if (.data.resultList | type) == "array" then .data.resultList |= map(select((try (.data.item.main.exContent.isAliMaMaAD | tostring | ascii_downcase | (. == "true" or . == "1")) catch false) | not)) else . end) catch $original'
+# 搜索：过滤显式广告，以及 idle_ad_type 为 xy_tt 且携带有效曝光追踪的卡片
+^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search(?:\/|\?|$) response-body-json-jq 'def explicit_ad: try (.exContent.isAliMaMaAD | tostring | ascii_downcase | (. == "true" or . == "1")) catch false; def tracked_ad: try (.clickParam.args | if .idle_ad_type == "xy_tt" and (.idle_ad_track | type) == "string" then .idle_ad_track | test("[^[:space:]]") else false end) catch false; . as $original | try (if (.data.resultList | type) == "array" then .data.resultList |= map(select((try (.data.item.main | explicit_ad or tracked_ad) catch false) | not)) else . end) catch $original'
 
 # 首页：仅删除确认为 AD/AdCard 的条目
 response if ${url} ~= /^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh(?:\/|\?|$)/i then response.json.jq(". as $original | try (if (.data.sections | type) == \"array\" then .data.sections |= map(select(((.data.bizType? == \"AD\") and (.data.cardTypeValue? == \"AdCard\")) | not)) else . end) catch $original")
